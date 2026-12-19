@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Alex — Portfolio
 
-## Getting Started
+Personal portfolio for Alex: web apps, n8n automations and Python services. Built with Next.js 16 (App Router), TypeScript and Tailwind CSS v4 in a light-only "Museum" theme: white surfaces, charcoal ink and a terracotta accent.
 
-First, run the development server:
+## Run locally
+
+On Windows PowerShell, use `npm.cmd` if script execution is restricted.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm.cmd install
+npm.cmd run dev      # http://localhost:3000
+npm.cmd run build    # production build
+npm.cmd run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Pages
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Route | What it is |
+| --- | --- |
+| `/` | Hero, Work (2 web projects + 4 n8n automations), Stack, Services, Contact |
+| `/work/telegram-finance-bot` | Interactive n8n canvas (main + finance sub-workflow) |
+| `/work/indeed-cfo-outreach` | Interactive n8n canvas (main + email sub-workflow) |
+| `/work/ai-compliance-lead-intake` | Interactive n8n canvas (intake + error workflow) |
+| `/work/message-classifier` | Interactive n8n canvas |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The two web app cards in Work link straight to their live sites (`https://clientos.space` and the ROAM demo on Vercel), configured in `src/data/site.ts`. Only the n8n workflows have internal case-study pages.
 
-## Learn More
+## How it is put together
 
-To learn more about Next.js, take a look at the following resources:
+- **Design tokens** live in `src/app/globals.css` under `:root` and map into Tailwind v4 with `@theme inline` (`bg-bg`, `text-ink`, `text-muted`, `border-line`, `text-accent`, `rounded-card`, `font-display`, `font-serif`, `font-hand`). Change the palette once in `:root`.
+- **Fonts** via `next/font/google`: Bricolage Grotesque (display), DM Sans (body), Instrument Serif (italic accents), Caveat (handwritten notes). No external font requests at runtime.
+- **Home copy** is in `src/app/page.tsx`. Contact links and live project URLs are in `src/data/site.ts`.
+- **Automation case studies** are content-driven: `src/data/workflows.ts` holds case-study copy plus per-node metadata (friendly label, subtitle, description, parameters) keyed to the raw n8n workflow JSON in `public/downloads/`. The canvas component is `src/components/WorkflowCanvas.tsx`.
+- **Canvas**: renders the exported workflow JSON directly — nodes are placed from their real export coordinates (with small `dx`/`dy` display offsets in `src/data/workflows.ts` where cards would otherwise collide). Supports drag-to-pan, wheel zoom, drag nodes, fit view, reset layout, minimap, workflow tabs and a click-for-parameters panel. It is a read-only replica, not connected to n8n.
+- **Downloads** under `public/downloads/` are the sanitised workflow JSON exports, also downloadable from each automation case study.
+- **Images** live in `public/images/` (`clientos.jpg`, `roam-hero.png`).
+- **Doodles** (`src/components/Doodles.tsx`) are original inline SVGs, animated with CSS and disabled under `prefers-reduced-motion`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Editing workflow data
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Each entry in `AUTOMATIONS` (`src/data/workflows.ts`) has:
 
-## Deploy on Vercel
+- `files[]`: one or more exported workflows (`raw` JSON, `download` path, `meta` for nodes, `play` order retained from the walkthrough build)
+- `summary`, `highlights`, `facts`, `credentials`, `placeholders`, `importSteps`, `sanitization`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To add or update a workflow: drop the sanitised JSON in `public/downloads/`, import it in `src/data/workflows.ts`, add node metadata (labels and descriptions), and add an `Automations` entry. The home card uses the `short` line and `tags`; the mini flow on the home card is `FLOW_STEPS` in `src/app/page.tsx`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
+
+Vercel-ready: import the repo, framework preset Next.js, no environment variables required. All case-study routes are generated statically.

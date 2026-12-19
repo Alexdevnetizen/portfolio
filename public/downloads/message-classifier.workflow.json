@@ -1,0 +1,439 @@
+{
+  "name": "Message classifier",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -320,
+        -192
+      ],
+      "id": "e35c61ef-875c-46c0-82d4-1d1a9f43b8c0",
+      "name": "Gmail Trigger"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.snippet }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Random/Personal Emails",
+              "description": "These are completely personal or random emails. There are NOT a sales or job application email"
+            },
+            {
+              "category": "Sales Emails",
+              "description": "these are sales emails from people who wants to sell things to us"
+            },
+            {
+              "category": "Job Application Emails",
+              "description": "Theses are job application emails sent from people who would like to work for us."
+            }
+          ]
+        },
+        "options": {
+          "enableAutoFixing": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        -192
+      ],
+      "id": "d88b68e7-d6eb-4711-9948-62cf2f52e47b",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "mode": "list"
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -32,
+        80
+      ],
+      "id": "aefd7966-f740-48af-99c0-c4bf59a73d7e",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        -384
+      ],
+      "id": "9902bd9f-7905-43e5-89d4-3cb1a808a048",
+      "name": "mark randaom emails as read",
+      "webhookId": "fee74482-ce3b-4579-9771-d440f1680a90"
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        -48
+      ],
+      "id": "9b2e0944-5379-4060-92cb-0d1262edcf8c",
+      "name": "Mark sales emails as read",
+      "webhookId": "3e5e6eb3-c48a-4d2d-933b-fcc82bba2cae"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "=<div style=\"margin:0;padding:32px 16px;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;\">\n  <div style=\"max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;\">\n    <div style=\"height:4px;background:#1f2937;font-size:0;line-height:0;\">&nbsp;</div>\n    <div style=\"padding:36px 36px 28px;\">\n      <div style=\"font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#9ca3af;margin-bottom:14px;\">Re: your message</div>\n      <h1 style=\"margin:0 0 20px;font-size:22px;line-height:1.35;font-weight:600;color:#111827;\">Thanks for reaching out</h1>\n      <p style=\"margin:0 0 18px;font-size:16px;line-height:1.7;color:#374151;\">Hi there,</p>\n      <p style=\"margin:0 0 18px;font-size:16px;line-height:1.7;color:#374151;\">Thank you for taking the time to get in touch and for sharing the details with us.</p>\n      <p style=\"margin:0 0 18px;font-size:16px;line-height:1.7;color:#374151;\">After reviewing what you sent, we're going to pass on this for now. We're happy with our current setup, so we're not looking to move forward at this time.</p>\n      <p style=\"margin:0 0 18px;font-size:16px;line-height:1.7;color:#374151;\">We appreciate you thinking of us, and if something more relevant comes up in future, we'd be glad to hear from you.</p>\n      <p style=\"margin:0;font-size:16px;line-height:1.7;color:#374151;\">Kind regards,<br><span style=\"color:#111827;font-weight:600;\">The Team</span></p>\n    </div>\n    <div style=\"padding:18px 36px 24px;border-top:1px solid #eef0f3;\">\n      <p style=\"margin:0;font-size:12px;line-height:1.6;color:#9ca3af;\">This is an automated response to your enquiry. No further action is needed.</p>\n    </div>\n  </div>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        -48
+      ],
+      "id": "0e3f8333-ac36-46a3-bc4f-6c8f52298b69",
+      "name": "Reply to a sales email",
+      "webhookId": "ec83da0e-71b4-417b-86d8-b7c2934c3677"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=This is the submitted job application message for our company  {{ $('Gmail Trigger').item.json.snippet }}.\n\nThis is the email address  {{ $('Gmail Trigger').item.json.From }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "#Role: You are a professional expert in replying to people's email who apply to our company; YOUR_COMPANY.\n\n#Task: Your task is to look at the email provided and write a response telling the person that we appreciate the job application, but we kindly ask them to stick to our official job application process as described in the PDF guideline attached. Also, extract the full name of the person, the email address, and any other personal information. \n\n#important: Never make up information and output the response in valid JSON. "
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        320,
+        144
+      ],
+      "id": "dc673e47-e99a-49b4-ae3b-ebefc3ac3dd5",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "mode": "list"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        368
+      ],
+      "id": "8d6a7058-0efa-4db2-86bd-b201ed129515",
+      "name": "OpenAI Chat Model1"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"response\":\"\",\n  \"email\": \"\",\n  \"full_name\": \"\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        368
+      ],
+      "id": "e6edf10e-5585-4270-9556-6b6c05b44d11",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_DRIVE_FILE_ID"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        672,
+        144
+      ],
+      "id": "8adafe75-6b07-4838-a22c-b9bdb533a253",
+      "name": "Download file"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "=<div style=\"margin:0;padding:32px 16px;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;\">\n  <div style=\"max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;\">\n    <div style=\"height:4px;background:#1e3a5f;font-size:0;line-height:0;\">&nbsp;</div>\n    <div style=\"padding:36px 36px 28px;\">\n      <div style=\"font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#9ca3af;margin-bottom:14px;\">Application received</div>\n      <h1 style=\"margin:0 0 20px;font-size:22px;line-height:1.35;font-weight:600;color:#111827;\">Thank you for applying</h1>\n      <div style=\"font-size:16px;line-height:1.7;color:#374151;\">{{ $('Basic LLM Chain').item.json.output.response.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\n/g,'<br>') }}</div>\n      <div style=\"margin-top:28px;padding:14px 16px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;\">\n        <div style=\"font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#9ca3af;margin-bottom:5px;\">Attachment</div>\n        <div style=\"font-size:14px;line-height:1.5;color:#374151;\">Application process guidelines (PDF)</div>\n      </div>\n    </div>\n    <div style=\"padding:18px 36px 24px;border-top:1px solid #eef0f3;\">\n      <p style=\"margin:0;font-size:12px;line-height:1.6;color:#9ca3af;\">YOUR_COMPANY · Talent Team — this is an automated response to your application.</p>\n    </div>\n  </div>\n</div>",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "id": "ccefd6e7-8ff9-4c1a-be00-47c3df5bf3c3",
+      "name": "Reply to job application",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        144
+      ],
+      "webhookId": "8dd963c7-ac0b-477d-b90f-1b281efea05d"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Basic LLM Chain').item.json.output.full_name }}",
+            "Email Address": "={{ $('Basic LLM Chain').item.json.output.email }}",
+            "Message_sent": "={{ $('Gmail Trigger').item.json.snippet }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Address",
+              "displayName": "Email Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message_sent",
+              "displayName": "Message_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        16
+      ],
+      "id": "ba4f6bc7-ea1a-4321-8ae6-9d73d1450ca4",
+      "name": "Append row in sheet"
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "mark randaom emails as read",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to a sales email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a sales email": {
+      "main": [
+        [
+          {
+            "node": "Mark sales emails as read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Reply to job application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to job application": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodeGroups": [
+    {
+      "id": "0803668d-bdb5-4d86-adb9-5f26fd870f06",
+      "name": "Sales emails",
+      "nodeIds": [
+        "0e3f8333-ac36-46a3-bc4f-6c8f52298b69",
+        "9b2e0944-5379-4060-92cb-0d1262edcf8c"
+      ],
+      "description": "Auto-declines sales pitches with a styled reply, then marks the message as read."
+    },
+    {
+      "id": "4b3e730d-b131-4f4c-9c49-7f041ae576f0",
+      "name": "Job applications",
+      "nodeIds": [
+        "dc673e47-e99a-49b4-ae3b-ebefc3ac3dd5",
+        "8d6a7058-0efa-4db2-86bd-b201ed129515",
+        "e6edf10e-5585-4270-9556-6b6c05b44d11",
+        "8adafe75-6b07-4838-a22c-b9bdb533a253",
+        "ccefd6e7-8ff9-4c1a-be00-47c3df5bf3c3"
+      ],
+      "description": "Drafts the application reply, downloads the process PDF, and sends both back to the applicant."
+    }
+  ],
+  "pinData": {}
+}

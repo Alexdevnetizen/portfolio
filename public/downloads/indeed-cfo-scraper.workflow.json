@@ -1,0 +1,862 @@
+{
+  "name": "Indeed CFO Scraper",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9dc18bf5-82d4-4231-8a24-ef80fa482d13",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/misceres~indeed-scraper/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n    \"country\": \"US\",\n    \"followApplyRedirects\": false,\n    \"maxItemsPerSearch\": 20,\n    \"parseCompanyDetails\": false,\n    \"position\": \"CFO\",\n    \"saveOnlyUniqueItems\": true\n}",
+        "options": {}
+      },
+      "id": "dd76951d-2fad-4bf0-bf13-3960e722aa2d",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -64,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "company, description",
+        "options": {}
+      },
+      "id": "587b130b-9878-4b96-9d03-816e1add6fe3",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=This is a description of a company {{ $json.description }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "#Role: You are an expert in finding out if a company is a software company based on their current job descriptions.\n\n#Task: Your task is to read the provided company's description and decide if it's a software company or not. Also, SaaS companies are also described as software companies. \n\n#Important: Do not make up any information. Always output response in valid JSON.\n\nOutput: If the company is a software company;\n{\n   \"evaluation\": Software\n}\n\nIf it isn't a software company;\n{\n   \"evaluation\": NOT Software\n}\n"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "53b4e8b6-5bf9-43cc-a07e-c26765ca30f7",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        688,
+        -432
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "zai-org/GLM-5.3-Flash",
+          "mode": "list"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "86355087-fce5-49ca-8bd0-4fefe2f80ff9",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"evaluation\":\"\"\n}"
+      },
+      "id": "732e6df9-1bd2-44f2-a818-27ef5b825fcd",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "940cbb67-a819-4353-a6c6-ff6483fa4a13",
+              "leftValue": "={{ $json.output.evaluation }}",
+              "rightValue": "Software",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b4288777-44c2-488d-992a-c5643afdcdd1",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1088,
+        -768
+      ]
+    },
+    {
+      "parameters": {
+        "query": "={{ $('Split Out').item.json.company }} ",
+        "additionalParameters": {}
+      },
+      "id": "dab2fb28-468f-45ed-b4f5-666a40efdd2a",
+      "name": "Brave Search",
+      "type": "@brave/n8n-nodes-brave-search.braveSearch",
+      "typeVersion": 1.1,
+      "position": [
+        1232,
+        -1040
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Company name: {{ $('Loop Over Items').item.json.company }}\n\nBrave Search results (JSON):\n{{ JSON.stringify($json.web) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "#Role: You are an expert at identifying the official website of a company from web search results.\n\n#Task: You receive the raw search results for a company's name. Go through every result and determine which one is the company's own official website.\n\n#Rules:\n- The official website is the company's own domain, not a job board, news site, social media profile (LinkedIn, Facebook, X), directory, review site, stock/company-data site (Crunchbase, Bloomberg, Yahoo Finance, PitchBook), or aggregator.\n- Judge by the domain and the title/description: the official site's title or description usually carries the company's name and describes its own business, and the company name normally appears in the domain.\n- Reject pages where the company is only mentioned or listed (for example an article about the company or a job posting at the company).\n- Prefer the main homepage root domain (e.g. https://acme.com) over a deep page such as a careers or news subpage.\n- Include the scheme (https://) in the returned URL and keep it exactly as found in the results, including any path shown for that result only if no root result exists.\n- If no result is plausibly the company's own site, return an empty string for \"website\".\n- Never invent, guess, or construct a URL that does not appear in the search results. If there are no results, return an empty string.\n- Do not make up any information. Always output valid JSON matching the schema.\n\n#Important: Always return valid JSON If you don't see the original official url of the company website, return the following output;\n\n{\n \"website\": none\n}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "3aff9582-d43f-4b60-a7b7-78f523118728",
+      "name": "Company Website Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1408,
+        -608
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "zai-org/GLM-5.3-Flash",
+          "mode": "list"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "1ade8b36-d76f-4243-bfc4-1dc6afd0a6b0",
+      "name": "OpenAI Chat Model2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1440,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"website\":\"\"\n}"
+      },
+      "id": "8b0bd53b-a23a-496a-863b-4051dcc88cb5",
+      "name": "Company Website Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1616,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2c266b2a-537d-48b4-b142-02ec041f0a59",
+              "leftValue": "={{ $json.output.website }}",
+              "rightValue": "none",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8c67069d-7154-4528-94ae-78f0f8444807",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1664,
+        -992
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Company name: {{ $json.company }}\n\nWebsite: {{ $json.website }}\n\nEmail addresses actually extracted from that website (homepage, contact, privacy and about pages):\n\n{{ $json.candidateText }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "#Role: You are choosing the best contact email address for a company, from a fixed list of addresses that were scraped from its own website.\n\n#Task: Pick the single address from the list that is most suitable for a business-to-business outreach email. Return it in the \"email\" field.\n\n#Rules:\n- You may ONLY return an address that appears in the provided list. Never invent, infer, guess, or construct one.\n- Prefer general or commercial inboxes: info@, hello@, contact@, sales@, office@, ops@, enquiries@, inquiries@, hi@, team@, general@.\n- Prefer these over role inboxes: press@, media@, support@, help@, jobs@, careers@, hr@, privacy@, legal@, dpo@, abuse@, security@, no-reply@.\n- If no general address is listed but another real address from the company's own domain is, return that one rather than an empty string.\n- Only return an empty string when the list is \"(none found)\" or truly has no usable address.\n- Do not make up any information. Always output valid JSON matching the schema."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "ba48bc9a-4662-46c2-b157-740c5b9713cb",
+      "name": "Company Email Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2880,
+        -720
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "zai-org/GLM-5.3-Flash",
+          "mode": "list"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "0c1174cb-e83c-4fda-a38f-9d039609e3e7",
+      "name": "OpenAI Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2912,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"email\": \"\"\n}"
+      },
+      "id": "ad3b1c61-61fa-479e-9b3c-6e8ecfad6656",
+      "name": "Company Email Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3056,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Email": "={{ $json.output.email }}",
+            "Company Website": "={{ $('Collect Emails').first().json.website }}",
+            "Company Name": "={{ $('Collect Emails').first().json.company }}",
+            "Company Description": "={{ $('Collect Emails').first().json.description }}",
+            "Email Delivered": "NO"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Description",
+              "displayName": "Company Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Email",
+              "displayName": "Company Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Website",
+              "displayName": "Company Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Delivered",
+              "displayName": "Email Delivered",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bb97c3fb-271d-4640-a88b-1dee19d8b1fb",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3360,
+        -608
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7ef22c80-f6d1-4ff6-8716-13a1c53b7750",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3264,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "836253dd-d2b6-48d6-bf6d-b06da17de0bf",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        464,
+        -768
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "9e654767-807e-41a0-a9df-28553c7b7e8d",
+      "name": "Edit Fields1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1376,
+        -432
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "2L8wyLCQJZg8weRp",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        736,
+        -1008
+      ],
+      "id": "70069cbb-beea-483c-8b9e-cbd4eb851b9f",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "url": "={{ $(\"Company Website Chain\").item.json.output.website }}",
+        "options": {}
+      },
+      "id": "f3845d8f-ae80-4687-9ddb-9b89f9731d1d",
+      "name": "Company website Scrapping",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2080,
+        -1056
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html = String($json.data || \"\");\nconst company = $('Loop Over Items').item.json.company;\nconst description = $('Loop Over Items').item.json.description;\nconst website = $('Company Website Chain').item.json.output.website;\n\nconst emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g;\nconst junk = /\\.(png|jpe?g|gif|webp|svg|css|js|woff2?)$|sentry|wixpress|example\\.com|yourdomain|domain\\.com|email\\.com|@2x|@3x/i;\n\nconst parseUrl = (u) => {\n  const m = String(u || \"\").match(/^(https?:\\/\\/)([^\\/?#]+)([^?#]*)/i);\n  if (!m) return null;\n  return { host: m[2].toLowerCase().replace(/^www\\./, \"\"), path: (m[3] || \"/\").replace(/\\/+$/, \"\") || \"/\" };\n};\nconst root = (h) => String(h || \"\").toLowerCase().replace(/^www\\./, \"\").split(\".\").slice(-2).join(\".\");\n\nconst resolveUrl = (href) => {\n  const om = String(website || \"\").match(/^(https?:\\/\\/[^\\/]+)/i);\n  const origin = om ? om[1] : String(website || \"\").replace(/\\/+$/, \"\");\n  const h = String(href || \"\").trim();\n  if (!h) return \"\";\n  if (/^(mailto:|tel:|javascript:|#)/i.test(h)) return \"\";\n  if (h.startsWith(\"//\")) return \"https:\" + h;\n  if (/^https?:\\/\\//i.test(h)) return h;\n  if (h.startsWith(\"/\")) return origin + h;\n  if (h.startsWith(\"?\")) return \"\";\n  return origin + \"/\" + h.replace(/^\\.\\//, \"\");\n};\n\nconst base = parseUrl(website);\nconst domain = base ? root(base.host) : \"\";\n\nconst seen = new Set();\nconst homepageEmails = [];\nfor (const m of html.matchAll(emailRe)) {\n  const e = m[0].toLowerCase();\n  if (junk.test(e)) continue;\n  if (domain && root(e.split(\"@\")[1]) !== domain) continue;\n  if (!seen.has(e)) { seen.add(e); homepageEmails.push(e); }\n}\n\nconst candidates = [];\nconst seenUrl = new Set();\nfor (const m of html.matchAll(/href=[\"']([^\"']+)[\"']/gi)) {\n  const abs = resolveUrl(m[1]);\n  if (!abs) continue;\n  const p = parseUrl(abs);\n  if (!p) continue;\n  if (domain && root(p.host) !== domain) continue;\n  const path = p.path.toLowerCase();\n  let score = 0;\n  if (/contact/.test(path)) score = 3;\n  else if (/privacy|legal|imprint|impressum|gdpr/.test(path)) score = 2;\n  else if (/about|company|team|support/.test(path)) score = 1;\n  if (!score) continue;\n  const key = p.host + path;\n  if (seenUrl.has(key)) continue;\n  seenUrl.add(key);\n  candidates.push({ url: abs, score });\n}\ncandidates.sort((a, b) => b.score - a.score);\n\nconst urls = candidates.slice(0, 4).map(c => c.url);\n\nconst om = String(website || \"\").match(/^(https?:\\/\\/[^\\/]+)/i);\nconst origin = om ? om[1] : \"\";\nif (origin) {\n  const have = new Set();\n  for (const u of urls) { const p = parseUrl(u); if (p) have.add(p.host + p.path); }\n  for (const pth of [\"/contact\", \"/contact-us\", \"/privacy\"]) {\n    if (urls.length >= 6) break;\n    const p = parseUrl(origin + pth);\n    if (!p) continue;\n    const key = p.host + p.path;\n    if (have.has(key)) continue;\n    have.add(key);\n    urls.push(origin + pth);\n  }\n}\n\nif (!urls.length) urls.push(website);\n\nreturn { json: { company, description, website, domain, homepageEmails, candidateUrls: urls } };"
+      },
+      "id": "19923e2b-bf18-4cd8-a2f6-d7c650477a25",
+      "name": "Find Contact Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        -1072
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "candidateUrls",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "d9ecb9b4-9037-4ac0-8079-febae7c8007e",
+      "name": "Split Contact URLs",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        2592,
+        -1072
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.candidateUrls }}",
+        "options": {}
+      },
+      "id": "43436d89-fc3a-47c4-a679-fa74bb46f8a4",
+      "name": "Fetch Contact Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2816,
+        -1072
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g;\nconst junk = /\\.(png|jpe?g|gif|webp|svg|css|js|woff2?)$|sentry|wixpress|example\\.com|yourdomain|domain\\.com|email\\.com|@2x|@3x/i;\nconst root = (h) => String(h || \"\").toLowerCase().replace(/^www\\./, \"\").split(\".\").slice(-2).join(\".\");\n\nconst meta = $('Find Contact Pages').first().json;\nconst domain = meta.domain || \"\";\n\nconst found = new Set();\nconst push = (value) => {\n  const v = String(value || \"\").toLowerCase().trim();\n  if (!v.includes(\"@\")) return;\n  if (junk.test(v)) return;\n  if (domain && root(v.split(\"@\")[1]) !== domain) return;\n  found.add(v);\n};\n\nfor (const e of meta.homepageEmails || []) push(e);\n\nfor (const it of $input.all()) {\n  const html = it.json.data;\n  if (typeof html !== \"string\" || !html) continue;\n  for (const m of html.matchAll(emailRe)) push(m[0]);\n  for (const m of html.matchAll(/mailto:([^\"'?>\\s]+)/gi)) {\n    let v = m[1];\n    try { v = decodeURIComponent(v); } catch (err) {}\n    push(v);\n  }\n}\n\nconst pages = $('Split Contact URLs').all().map(i => i.json.candidateUrls).filter(Boolean);\n\nconst pref = [\"info\", \"hello\", \"contact\", \"sales\", \"office\", \"ops\", \"enquiries\", \"inquiries\", \"hi\", \"team\", \"general\"];\nconst rank = (e) => { const i = pref.indexOf(e.split(\"@\")[0]); return i < 0 ? 99 : i; };\nconst candidates = [...found].sort((a, b) => rank(a) - rank(b));\n\nreturn [{ json: {\n  company: meta.company,\n  description: meta.description,\n  website: meta.website,\n  candidateText: candidates.length ? candidates.join(\", \") : \"(none found)\",\n  candidates,\n  pagesChecked: pages,\n} }];"
+      },
+      "id": "d739954f-e6c8-4e5e-ab6c-060b0d70ceef",
+      "name": "Collect Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        -1072
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Scrape Companies Website/Contact page For The Companies Email Address\n",
+        "height": 288,
+        "width": 1232,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1984,
+        -1152
+      ],
+      "typeVersion": 1,
+      "id": "df130eb9-0acb-406d-bbd9-cff39fb25de3",
+      "name": "Sticky Note"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Brave Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brave Search": {
+      "main": [
+        [
+          {
+            "node": "Company Website Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Company Website Chain": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Company Website Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Website Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Company Website Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Company website Scrapping",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Email Chain": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Company Email Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Email Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Company Email Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company website Scrapping": {
+      "main": [
+        [
+          {
+            "node": "Find Contact Pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contact Pages": {
+      "main": [
+        [
+          {
+            "node": "Split Contact URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Contact URLs": {
+      "main": [
+        [
+          {
+            "node": "Fetch Contact Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Contact Page": {
+      "main": [
+        [
+          {
+            "node": "Collect Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Emails": {
+      "main": [
+        [
+          {
+            "node": "Company Email Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodeGroups": [
+    {
+      "id": "7f41f355-cf93-491a-926b-d1b9ea4b76dc",
+      "name": "LLm node",
+      "nodeIds": [
+        "3aff9582-d43f-4b60-a7b7-78f523118728",
+        "1ade8b36-d76f-4243-bfc4-1dc6afd0a6b0",
+        "8b0bd53b-a23a-496a-863b-4051dcc88cb5"
+      ],
+      "description": "Thoroughly go through the result of the web search to extract the company website URL"
+    },
+    {
+      "id": "bbbe0ca0-6075-4694-bbe5-2d87c159f070",
+      "name": "LLM",
+      "nodeIds": [
+        "ba48bc9a-4662-46c2-b157-740c5b9713cb",
+        "0c1174cb-e83c-4fda-a38f-9d039609e3e7",
+        "ad3b1c61-61fa-479e-9b3c-6e8ecfad6656"
+      ],
+      "description": "Check if you can scrape the company email address of from the website."
+    },
+    {
+      "id": "7415cbdb-d940-4b74-8d4a-ce61178be5d2",
+      "name": "LLM node",
+      "nodeIds": [
+        "53b4e8b6-5bf9-43cc-a07e-c26765ca30f7",
+        "86355087-fce5-49ca-8bd0-4fefe2f80ff9",
+        "732e6df9-1bd2-44f2-a818-27ef5b825fcd"
+      ],
+      "description": "Look up if the companies are SOFTWARE companies"
+    }
+  ],
+  "pinData": {}
+}

@@ -1,0 +1,247 @@
+{
+  "name": "Telegram bot sub workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        64,
+        336
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        560
+      ],
+      "id": "9f50fc66-6c91-4c52-9abf-cf6859964591",
+      "name": "Wait",
+      "webhookId": "77b744b2-a2e0-40aa-87d9-b02ba3cdd261"
+    },
+    {
+      "parameters": {
+        "url": "https://www.alphavantage.co/query",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "function",
+              "value": "CURRENCY_EXCHANGE_RATE"
+            },
+            {
+              "name": "from_currency",
+              "value": "BTC"
+            },
+            {
+              "name": "to_currency",
+              "value": "USD"
+            },
+            {
+              "name": "apikey",
+              "value": "YOUR_ALPHA_VANTAGE_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        336
+      ],
+      "id": "1855b280-53a6-439f-a69b-32f723cf84e0",
+      "name": "BTC to USD"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        768
+      ],
+      "id": "f68768a1-c799-405e-b139-b95461ea6e78",
+      "name": "Wait1",
+      "webhookId": "a3179ec6-c668-43ed-beec-af49576c2c95"
+    },
+    {
+      "parameters": {
+        "url": "https://www.alphavantage.co/query",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "function",
+              "value": "GLOBAL_QUOTE"
+            },
+            {
+              "name": "apikey",
+              "value": "YOUR_ALPHA_VANTAGE_API_KEY"
+            },
+            {
+              "name": "symbol",
+              "value": "NVDA"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        288,
+        560
+      ],
+      "id": "8f5e7f03-9e5d-4714-9da1-373fa3e423ab",
+      "name": "NVIDA stock"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a8f648e5-0c03-40ad-9188-be8f396a9314",
+              "name": "BTC to USD price",
+              "value": "={{ $('BTC to USD').item.json['Realtime Currency Exchange Rate']['5. Exchange Rate'] }}",
+              "type": "string"
+            },
+            {
+              "id": "1cd60660-8fa0-40f2-9389-ab9e8da68637",
+              "name": "NVIDA to USD price",
+              "value": "={{ $('NVIDA stock').item.json['Global Quote']['05. price'] }}",
+              "type": "string"
+            },
+            {
+              "id": "962cf238-4d04-44a0-bdbc-963af762f7a3",
+              "name": "ALPHABET to USD price",
+              "value": "={{ $json['Global Quote']['05. price'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        624,
+        480
+      ],
+      "id": "9e6000bb-ef4e-4b31-be5e-f6c6b7d29f39",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "https://www.alphavantage.co/query",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "function",
+              "value": "GLOBAL_QUOTE"
+            },
+            {
+              "name": "apikey",
+              "value": "YOUR_ALPHA_VANTAGE_API_KEY"
+            },
+            {
+              "name": "symbol",
+              "value": "GOOGL"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        768
+      ],
+      "id": "aebc8b80-72d0-452c-8bf1-e2a7c5c66037",
+      "name": "ALPHABET"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "BTC to USD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BTC to USD": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "NVIDA stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NVIDA stock": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "ALPHABET",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALPHABET": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodeGroups": [],
+  "pinData": {}
+}

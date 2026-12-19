@@ -1,0 +1,696 @@
+{
+  "name": "Qualify inbound compliance leads",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://localhost:8000,http://127.0.0.1:8000",
+          "ignoreBots": true
+        }
+      },
+      "id": "37c7f087-ff4e-4b5b-b221-a086a91c4c1a",
+      "name": "Lead intake webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "e42ce0b7-3199-441e-bf65-f98def5fdd0e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean(($json.body?.email ?? $json.email ?? \"\").trim()) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "rightValue": true,
+              "id": "eda8526e-1656-421e-bb7d-2a0d26955b2c"
+            },
+            {
+              "leftValue": "={{ ($json.body?.consent ?? $json.consent ?? false) === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "rightValue": true,
+              "id": "4f6817c0-d5e1-4dcf-a6e2-cf91c644196d"
+            },
+            {
+              "leftValue": "={{ !($json.body?.honeypot ?? $json.honeypot ?? \"\") }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "rightValue": true,
+              "id": "f02ac4e4-ca96-4a31-9cf3-c2a278c21e3f"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2b67e57-23a8-4910-a12c-7eef1de155a3",
+      "name": "Check email and consent",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "submission-id",
+              "name": "submission_id",
+              "value": "={{ $json.body?.submission_id ?? $json.submission_id ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "first-name",
+              "name": "first_name",
+              "value": "={{ $json.body?.first_name ?? $json.first_name ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "last-name",
+              "name": "last_name",
+              "value": "={{ $json.body?.last_name ?? $json.last_name ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "name": "email",
+              "value": "={{ $json.body?.email ?? $json.email ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "phone",
+              "name": "phone",
+              "value": "={{ $json.body?.phone ?? $json.phone ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "company",
+              "name": "company",
+              "value": "={{ $json.body?.company ?? $json.company ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "company-website",
+              "name": "company_website",
+              "value": "={{ $json.body?.company_website ?? $json.company_website ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "role",
+              "name": "role",
+              "value": "={{ $json.body?.role ?? $json.role ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "company-size",
+              "name": "company_size",
+              "value": "={{ $json.body?.company_size ?? $json.company_size ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "country",
+              "name": "country",
+              "value": "={{ $json.body?.country ?? $json.country ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "current-setup",
+              "name": "current_setup",
+              "value": "={{ $json.body?.current_setup ?? $json.current_setup ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "={{ $json.body?.message ?? $json.message ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "consent",
+              "name": "consent",
+              "value": "={{ $json.body?.consent ?? $json.consent ?? false }}",
+              "type": "boolean"
+            },
+            {
+              "id": "source",
+              "name": "source",
+              "value": "={{ $json.body?.source ?? $json.source ?? 'website' }}",
+              "type": "string"
+            },
+            {
+              "id": "utm-source",
+              "name": "utm_source",
+              "value": "={{ $json.body?.utm_source ?? $json.utm_source ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "utm-medium",
+              "name": "utm_medium",
+              "value": "={{ $json.body?.utm_medium ?? $json.utm_medium ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "utm-campaign",
+              "name": "utm_campaign",
+              "value": "={{ $json.body?.utm_campaign ?? $json.utm_campaign ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "utm-term",
+              "name": "utm_term",
+              "value": "={{ $json.body?.utm_term ?? $json.utm_term ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "utm-content",
+              "name": "utm_content",
+              "value": "={{ $json.body?.utm_content ?? $json.utm_content ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "honeypot",
+              "name": "honeypot",
+              "value": "={{ $json.body?.honeypot ?? $json.honeypot ?? \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec758cf2-2526-46ca-b889-41421110688b",
+      "name": "Normalize lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        496,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/v1/leads/qualify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 45000
+        }
+      },
+      "id": "30ea8fff-4db9-45d0-8241-ba233e442b59",
+      "name": "Qualify lead in Python",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        336
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.routing_queue }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "hot",
+                    "id": "a997b113-e91b-4707-a7f0-5ecf92e78d0c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.routing_queue }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "normal",
+                    "id": "bb2e8f02-242f-477d-b6ce-6480da4c808a"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.routing_queue }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "enterprise",
+                    "id": "6daef9f8-54fe-427f-b695-e08ada95245c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Nurture or disqualified"
+        }
+      },
+      "id": "def97d5b-839b-44c2-be8d-92cc543d59de",
+      "name": "Route by queue",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1024,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": {
+          "ok": false,
+          "error": "A work email and consent are required."
+        },
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "62508301-72c6-48c1-a459-e64c559e735a",
+      "name": "Respond 422 invalid input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TBktRxDDCdoarQk3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "submission_id": "={{ $('Normalize lead').item.json.submission_id }}",
+            "payload": "={{ JSON.stringify($('Normalize lead').item.json) }}",
+            "error": "={{ $json.error?.message ?? $json.error ?? 'Qualification request failed' }}",
+            "created_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submission_id",
+              "displayName": "submission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "optimizeBulk": true
+        }
+      },
+      "id": "a250c409-1849-4104-b8a6-f18e2fc58951",
+      "name": "Store failed submission",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": {
+          "ok": true,
+          "accepted": true,
+          "error": "Lead received. Scoring is temporarily unavailable and the submission is queued for review."
+        },
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "180dce8d-99fb-4402-8727-1889d62252e3",
+      "name": "Respond 202 scoring unavailable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sales-leads"
+        },
+        "text": "=*{{ $('Qualify lead in Python').item.json.tier }} lead — {{ $('Qualify lead in Python').item.json.total_score }}/100*\n{{ $('Normalize lead').item.json.company }} · {{ $('Normalize lead').item.json.role }} · {{ $('Normalize lead').item.json.company_size }}\n{{ $('Normalize lead').item.json.email }}\nQueue: {{ $('Qualify lead in Python').item.json.routing_queue }}\n\n{{ $('Qualify lead in Python').item.json.summary }}\n\nNext: {{ $('Qualify lead in Python').item.json.recommended_action }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "293095c0-7f58-4e4c-b5de-e191dab52f1f",
+      "name": "Alert sales in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1248,
+        128
+      ],
+      "webhookId": "f60b2dda-a54d-43c7-a39a-4021ea72f2f4",
+      "disabled": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_EMAIL@example.com",
+        "toEmail": "YOUR_EMAIL@example.com",
+        "subject": "={{ $('Qualify lead in Python').item.json.tier }} lead: {{ $('Normalize lead').item.json.company }} ({{ $('Qualify lead in Python').item.json.total_score }}/100)",
+        "emailFormat": "text",
+        "text": "=Tier: {{ $('Qualify lead in Python').item.json.tier }} ({{ $('Qualify lead in Python').item.json.total_score }}/100)\nCompany: {{ $('Normalize lead').item.json.company }}\nContact: {{ $('Normalize lead').item.json.first_name }} {{ $('Normalize lead').item.json.last_name }} <{{ $('Normalize lead').item.json.email }}>\nRole: {{ $('Normalize lead').item.json.role }}\nSize: {{ $('Normalize lead').item.json.company_size }}\nCountry: {{ $('Normalize lead').item.json.country }}\nQueue: {{ $('Qualify lead in Python').item.json.routing_queue }}\n\nSummary:\n{{ $('Qualify lead in Python').item.json.summary }}\n\nNext action:\n{{ $('Qualify lead in Python').item.json.recommended_action }}\n\nLead ID: {{ $('Qualify lead in Python').item.json.lead_id }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f5d6000e-ecd2-40ef-a392-78491d980c5c",
+      "name": "Email sales",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1472,
+        128
+      ],
+      "webhookId": "d502735d-7ffb-449a-815b-af39be7f3f16",
+      "disabled": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": {
+          "ok": true,
+          "lead_id": "={{ $('Qualify lead in Python').item.json.lead_id }}",
+          "tier": "={{ $('Qualify lead in Python').item.json.tier }}",
+          "total_score": "={{ $('Qualify lead in Python').item.json.total_score }}",
+          "routing_queue": "={{ $('Qualify lead in Python').item.json.routing_queue }}",
+          "needs_review": "={{ $('Qualify lead in Python').item.json.needs_review }}"
+        },
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "12d75857-b61b-42b0-a5a8-c871f01c22c4",
+      "name": "Respond 200 qualified",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1696,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": {
+          "ok": true,
+          "accepted": true,
+          "lead_id": "={{ $('Qualify lead in Python').item.json.lead_id }}",
+          "tier": "={{ $('Qualify lead in Python').item.json.tier }}",
+          "routing_queue": "={{ $('Qualify lead in Python').item.json.routing_queue }}",
+          "message": "Lead recorded. No sales alert was sent."
+        },
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "9cbe87d3-1d3a-47a6-854a-bb512632b233",
+      "name": "Respond 200 nurture",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Lead intake webhook": {
+      "main": [
+        [
+          {
+            "node": "Check email and consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check email and consent": {
+      "main": [
+        [
+          {
+            "node": "Normalize lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 422 invalid input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize lead": {
+      "main": [
+        [
+          {
+            "node": "Qualify lead in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualify lead in Python": {
+      "main": [
+        [
+          {
+            "node": "Route by queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store failed submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by queue": {
+      "main": [
+        [
+          {
+            "node": "Alert sales in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert sales in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert sales in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 nurture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store failed submission": {
+      "main": [
+        [
+          {
+            "node": "Respond 202 scoring unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert sales in Slack": {
+      "main": [
+        [
+          {
+            "node": "Email sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email sales": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 qualified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "SBM09TqhtQunINsW"
+  },
+  "nodeGroups": [
+    {
+      "id": "b33db1bb-1da6-4668-be1c-87919a6b8458",
+      "name": "Validate intake",
+      "nodeIds": [
+        "b2b67e57-23a8-4910-a12c-7eef1de155a3",
+        "ec758cf2-2526-46ca-b889-41421110688b",
+        "62508301-72c6-48c1-a459-e64c559e735a"
+      ],
+      "description": "Checks email, consent, and the honeypot, then normalizes the payload or returns a 422."
+    },
+    {
+      "id": "2b5bdf59-0947-4700-8306-71da381bc448",
+      "name": "Score, route and notify",
+      "nodeIds": [
+        "30ea8fff-4db9-45d0-8241-ba233e442b59",
+        "a250c409-1849-4104-b8a6-f18e2fc58951",
+        "180dce8d-99fb-4402-8727-1889d62252e3",
+        "def97d5b-839b-44c2-be8d-92cc543d59de",
+        "293095c0-7f58-4e4c-b5de-e191dab52f1f",
+        "f5d6000e-ecd2-40ef-a392-78491d980c5c",
+        "12d75857-b61b-42b0-a5a8-c871f01c22c4",
+        "9cbe87d3-1d3a-47a6-854a-bb512632b233"
+      ],
+      "description": "Calls the Python scorer, stores failures, then routes to Slack/email or a silent nurture response."
+    }
+  ],
+  "pinData": {}
+}
