@@ -340,13 +340,6 @@ export default function Home() {
             </Link>
           ))}
         </div>
-
-        <p className="mt-6 max-w-3xl text-sm text-muted">
-          The automation case studies are sample workflows exported from n8n and
-          sanitised for sharing. Each includes an interactive map of the
-          workflow, a node-by-node breakdown and the JSON to import into your own
-          n8n.
-        </p>
       </section>
 
       <WalkerDivider />
